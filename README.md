@@ -5,10 +5,9 @@ APDF is a reproducible research-engineering project that asks a narrow question:
 > Can a recall-oriented pretraining data filter reduce alignment-relevant risk
 > content without materially degrading general model capability?
 
-This repository is **Milestone 1**: the data contract, risk taxonomy, a
-rule-based baseline filter, a streaming pipeline, a CLI, and tests. It is the
-foundation for a controlled experiment comparing filtered and random-filtered
-continued pretraining runs.
+This repository currently contains **Milestones 1 and 2**: the data contract,
+risk taxonomy, baseline filter, streaming pipeline, CLI, tests, and a
+human-annotation workflow with inter-annotator agreement.
 
 ## Why this project exists
 
@@ -35,6 +34,10 @@ training on less data.
 - A command-line interface for filtering local corpora.
 - Unit tests and GitHub Actions CI.
 - A detailed problem statement and experiment plan in `docs/problem_statement.md`.
+- A multi-label annotation schema with confidence and notes.
+- Deterministic stratified sampling from flagged and clean documents.
+- An interactive terminal annotator with resume support.
+- Cohen's kappa agreement reports per category and macro average.
 
 ## Quick start
 
@@ -61,19 +64,43 @@ Inspect the taxonomy:
 apdf taxonomy
 ```
 
+## Annotation workflow
+
+Milestone 2 adds a human-labeling workflow:
+
+```bash
+apdf sample --documents data/sample/docs.jsonl \
+  --decisions outputs/decisions.jsonl \
+  --output outputs/tasks.jsonl --flagged 3 --clean 4
+
+apdf annotate --tasks outputs/tasks.jsonl \
+  --annotator alice --output outputs/alice.jsonl
+
+apdf agreement --annotations outputs/alice.jsonl \
+  --annotations outputs/bob.jsonl --output outputs/agreement.json
+```
+
+See `docs/annotation_guide.md` for category definitions and ambiguity rules.
+
 ## Repository layout
 
 ```text
 src/apdf/
-  taxonomy.py        Risk categories and matching patterns
-  schema.py          Document and decision data contracts
-  filters/base.py    Filter protocol
-  filters/keyword.py Rule-based baseline filter
-  pipeline.py        Streaming JSONL pipeline and statistics
-  cli.py             Command-line entry point
-tests/               Unit and integration tests
-docs/                Problem statement and experiment design
-data/sample/         Tiny synthetic corpus for smoke tests
+  taxonomy.py          Risk categories and matching patterns
+  schema.py            Document and decision data contracts
+  filters/base.py      Filter protocol
+  filters/keyword.py   Rule-based baseline filter
+  pipeline.py          Streaming JSONL pipeline and statistics
+  cli.py               Command-line entry point
+  annotation/          Tasks, labels, sampling, and agreement
+src/apdf/annotation/
+  schema.py            Annotation data contracts
+  sampling.py          Deterministic stratified sampling
+  agreement.py         Cohen's kappa analysis
+  io.py                JSONL readers and writers
+tests/                 Unit and integration tests
+docs/                  Problem statement, annotation guide, milestones
+data/sample/           Tiny synthetic corpus for smoke tests
 ```
 
 ## Design principles
@@ -90,8 +117,6 @@ data/sample/         Tiny synthetic corpus for smoke tests
 
 ## Next milestones
 
-- **M2: Evaluation set.** Human-labeled documents, annotation guide, and
-  inter-annotator agreement.
 - **M3: Classifier filter.** FastText or small transformer with a
   precision-recall curve and threshold selection.
 - **M4: Training experiment.** Continued pretraining on filtered,
@@ -102,7 +127,8 @@ data/sample/         Tiny synthetic corpus for smoke tests
 ## Status
 
 Milestone 1 is complete when `pytest` passes and the sample pipeline produces
-`kept.jsonl`, `decisions.jsonl`, and `stats.json`.
+`kept.jsonl`, `decisions.jsonl`, and `stats.json`. Milestone 2 adds the
+annotation and agreement workflow.
 
 ## License
 

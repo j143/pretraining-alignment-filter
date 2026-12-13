@@ -71,6 +71,18 @@ def read_documents(path: str | Path) -> Iterator[Document]:
             yield Document.from_dict(value)
 
 
+def read_decisions(path: str | Path) -> Iterator[FilterDecision]:
+    with open(path, "r", encoding="utf-8") as handle:
+        for line_number, line in enumerate(handle, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                yield FilterDecision.from_dict(json.loads(line))
+            except (json.JSONDecodeError, KeyError, ValueError) as exc:
+                raise ValueError(f"invalid decision on line {line_number} of {path}") from exc
+
+
 def write_jsonl(handle: TextIO, value: dict) -> None:
     handle.write(json.dumps(value, ensure_ascii=False, sort_keys=True) + "\n")
 
