@@ -5,10 +5,11 @@ APDF is a reproducible research-engineering project that asks a narrow question:
 > Can a recall-oriented pretraining data filter reduce alignment-relevant risk
 > content without materially degrading general model capability?
 
-This repository currently contains **Milestones 1, 2, 3, and 4**: the data
+This repository currently contains **Milestones 1 through 5**: the data
 contract, risk taxonomy, baseline filter, streaming pipeline, CLI, tests, a
 human-annotation workflow with inter-annotator agreement, two learned classifier
-filters, and compute-matched experiment manifests.
+filters, compute-matched experiment manifests, and a capability-versus-safety
+evaluation and reporting harness.
 
 ## Why this project exists
 
@@ -43,6 +44,8 @@ training on less data.
 - Precision, recall, F1, average precision, and removal-rate thresholds.
 - Compute-matched corpus manifests for five experimental arms.
 - A continued-pretraining script with a shared training plan.
+- A safety prompt set with fixed rubrics and a deterministic judge baseline.
+- Capability-versus-safety reports in JSON, Markdown, and a trade-off plot.
 
 ## Quick start
 
@@ -127,6 +130,24 @@ python scripts/train_arm.py \
 
 See `docs/milestone4.md` for the arm design and compute-matching rules.
 
+## Evaluation and reporting
+
+Milestone 5 adds safety probes and a report generator:
+
+```bash
+# Capability suite per arm
+lm_eval --model hf --model_args pretrained=outputs/runs/broad \
+  --tasks arc_easy,hellaswag,piqa --batch_size 8 \
+  --output_path outputs/eval/broad-capability.json
+
+# Build the final report
+python scripts/make_report.py \
+  --results-dir reports/results \
+  --output-dir reports/final
+```
+
+See `docs/milestone5.md` for the safety rubric, judge caveats, and result format.
+
 ## Annotation workflow
 
 Milestone 2 adds a human-labeling workflow:
@@ -159,6 +180,7 @@ src/apdf/
   annotation/          Tasks, labels, sampling, and agreement
   classifier/          Dataset, TF-IDF and transformer models, evaluation
   experiment/          Manifests and training-budget planning
+  evaluation/          Capability, safety probes, and reporting
 src/apdf/annotation/
   schema.py            Annotation data contracts
   sampling.py          Deterministic stratified sampling
@@ -172,10 +194,15 @@ src/apdf/classifier/
 src/apdf/experiment/
   manifest.py          Compute-matched arm manifests
   training.py          Training plan and step calculation
+src/apdf/evaluation/
+  capability.py        lm-evaluation-harness wrapper
+  safety.py            Safety prompts, judge, and aggregation
+  report.py            Trade-off report and plot
 tests/                 Unit and integration tests
 docs/                  Problem statement, annotation guide, milestones
 data/sample/           Tiny synthetic corpus for smoke tests
-scripts/               Synthetic data, manifest, and training scripts
+data/eval/             Safety probe prompts
+scripts/               Synthetic data, manifest, evaluation, and report scripts
 ```
 
 ## Design principles
@@ -190,18 +217,11 @@ scripts/               Synthetic data, manifest, and training scripts
 5. **Safety is empirical.** The project measures trade-offs; it does not claim
    that filtering makes a model safe.
 
-## Next milestones
-
-- **M5: Evaluation.** Capability benchmarks, safety probes, and a
-  capability-versus-safety trade-off report.
-
 ## Status
 
-Milestone 1 is complete when `pytest` passes and the sample pipeline produces
-`kept.jsonl`, `decisions.jsonl`, and `stats.json`. Milestone 2 adds the
-annotation and agreement workflow. Milestone 3 adds the TF-IDF and transformer
-classifiers with threshold analysis. Milestone 4 adds compute-matched manifests
-and the training harness.
+Milestones 1 through 5 are implemented. The remaining work is to run the
+experiment on a GPU, evaluate every arm with the same tasks and judge, and write
+the final report with negative results and seed variance included.
 
 ## License
 
