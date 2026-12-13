@@ -23,6 +23,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+transformer = [
+    "sentence-transformers>=2.7",
+    "torch>=2.0",
+]
 dev = ["pytest>=8.0"]
 
 [project.scripts]

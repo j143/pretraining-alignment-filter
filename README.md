@@ -7,8 +7,8 @@ APDF is a reproducible research-engineering project that asks a narrow question:
 
 This repository currently contains **Milestones 1, 2, and 3**: the data
 contract, risk taxonomy, baseline filter, streaming pipeline, CLI, tests, a
-human-annotation workflow with inter-annotator agreement, and a trained
-classifier filter.
+human-annotation workflow with inter-annotator agreement, and two learned
+classifier filters.
 
 ## Why this project exists
 
@@ -39,7 +39,7 @@ training on less data.
 - Deterministic stratified sampling from flagged and clean documents.
 - An interactive terminal annotator with resume support.
 - Cohen's kappa agreement reports per category and macro average.
-- A TF-IDF plus logistic regression multi-label classifier.
+- A TF-IDF baseline and a transformer-embedding multi-label classifier.
 - Precision, recall, F1, average precision, and removal-rate thresholds.
 
 ## Quick start
@@ -69,25 +69,36 @@ apdf taxonomy
 
 ## Classifier workflow
 
-Milestone 3 adds a TF-IDF plus one-vs-rest logistic regression classifier:
+Milestone 3 adds two classifiers: a fast TF-IDF baseline and a
+transformer-embedding candidate.
 
 ```bash
 python scripts/make_synthetic_annotations.py
+
+# Fast baseline
 apdf train-classifier \
   --documents data/synthetic/documents.jsonl \
   --annotations data/synthetic/annotations.jsonl \
-  --model outputs/model.joblib \
-  --report outputs/classifier-report.json
+  --model outputs/tfidf.joblib \
+  --report outputs/tfidf-report.json
+
+# Transformer candidate
+pip install -e ".[transformer]"
+apdf train-transformer \
+  --documents data/synthetic/documents.jsonl \
+  --annotations data/synthetic/annotations.jsonl \
+  --model outputs/transformer.joblib \
+  --report outputs/transformer-report.json
 ```
 
-Use the trained classifier as a filter:
+Use a trained classifier as a filter:
 
 ```bash
 apdf filter --input data/sample/docs.jsonl \
   --output outputs/kept.jsonl \
   --decisions outputs/decisions.jsonl \
   --stats outputs/stats.json \
-  --classifier outputs/model.joblib --threshold 0.5
+  --classifier outputs/transformer.joblib --threshold 0.5
 ```
 
 ## Annotation workflow
@@ -120,7 +131,7 @@ src/apdf/
   pipeline.py          Streaming JSONL pipeline and statistics
   cli.py               Command-line entry point
   annotation/          Tasks, labels, sampling, and agreement
-  classifier/          Dataset, model, and evaluation
+  classifier/          Dataset, TF-IDF and transformer models, evaluation
 src/apdf/annotation/
   schema.py            Annotation data contracts
   sampling.py          Deterministic stratified sampling
@@ -129,6 +140,7 @@ src/apdf/annotation/
 src/apdf/classifier/
   dataset.py           Join documents and annotations
   model.py             TF-IDF plus logistic regression
+  transformer.py       Transformer embeddings plus logistic regression
   evaluation.py        Metrics and threshold selection
 tests/                 Unit and integration tests
 docs/                  Problem statement, annotation guide, milestones
@@ -159,8 +171,8 @@ scripts/               Synthetic data generator
 
 Milestone 1 is complete when `pytest` passes and the sample pipeline produces
 `kept.jsonl`, `decisions.jsonl`, and `stats.json`. Milestone 2 adds the
-annotation and agreement workflow. Milestone 3 adds the classifier and
-threshold analysis.
+annotation and agreement workflow. Milestone 3 adds the TF-IDF and transformer
+classifiers with threshold analysis.
 
 ## License
 
