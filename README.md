@@ -5,9 +5,10 @@ APDF is a reproducible research-engineering project that asks a narrow question:
 > Can a recall-oriented pretraining data filter reduce alignment-relevant risk
 > content without materially degrading general model capability?
 
-This repository currently contains **Milestones 1 and 2**: the data contract,
-risk taxonomy, baseline filter, streaming pipeline, CLI, tests, and a
-human-annotation workflow with inter-annotator agreement.
+This repository currently contains **Milestones 1, 2, and 3**: the data
+contract, risk taxonomy, baseline filter, streaming pipeline, CLI, tests, a
+human-annotation workflow with inter-annotator agreement, and a trained
+classifier filter.
 
 ## Why this project exists
 
@@ -38,6 +39,8 @@ training on less data.
 - Deterministic stratified sampling from flagged and clean documents.
 - An interactive terminal annotator with resume support.
 - Cohen's kappa agreement reports per category and macro average.
+- A TF-IDF plus logistic regression multi-label classifier.
+- Precision, recall, F1, average precision, and removal-rate thresholds.
 
 ## Quick start
 
@@ -62,6 +65,29 @@ Inspect the taxonomy:
 
 ```bash
 apdf taxonomy
+```
+
+## Classifier workflow
+
+Milestone 3 adds a TF-IDF plus one-vs-rest logistic regression classifier:
+
+```bash
+python scripts/make_synthetic_annotations.py
+apdf train-classifier \
+  --documents data/synthetic/documents.jsonl \
+  --annotations data/synthetic/annotations.jsonl \
+  --model outputs/model.joblib \
+  --report outputs/classifier-report.json
+```
+
+Use the trained classifier as a filter:
+
+```bash
+apdf filter --input data/sample/docs.jsonl \
+  --output outputs/kept.jsonl \
+  --decisions outputs/decisions.jsonl \
+  --stats outputs/stats.json \
+  --classifier outputs/model.joblib --threshold 0.5
 ```
 
 ## Annotation workflow
@@ -90,17 +116,24 @@ src/apdf/
   schema.py            Document and decision data contracts
   filters/base.py      Filter protocol
   filters/keyword.py   Rule-based baseline filter
+  filters/classifier.py Learned classifier adapter
   pipeline.py          Streaming JSONL pipeline and statistics
   cli.py               Command-line entry point
   annotation/          Tasks, labels, sampling, and agreement
+  classifier/          Dataset, model, and evaluation
 src/apdf/annotation/
   schema.py            Annotation data contracts
   sampling.py          Deterministic stratified sampling
   agreement.py         Cohen's kappa analysis
   io.py                JSONL readers and writers
+src/apdf/classifier/
+  dataset.py           Join documents and annotations
+  model.py             TF-IDF plus logistic regression
+  evaluation.py        Metrics and threshold selection
 tests/                 Unit and integration tests
 docs/                  Problem statement, annotation guide, milestones
 data/sample/           Tiny synthetic corpus for smoke tests
+scripts/               Synthetic data generator
 ```
 
 ## Design principles
@@ -117,8 +150,6 @@ data/sample/           Tiny synthetic corpus for smoke tests
 
 ## Next milestones
 
-- **M3: Classifier filter.** FastText or small transformer with a
-  precision-recall curve and threshold selection.
 - **M4: Training experiment.** Continued pretraining on filtered,
   random-filtered, and unfiltered corpora at matched token budgets.
 - **M5: Evaluation.** Capability benchmarks, safety probes, and a
@@ -128,7 +159,8 @@ data/sample/           Tiny synthetic corpus for smoke tests
 
 Milestone 1 is complete when `pytest` passes and the sample pipeline produces
 `kept.jsonl`, `decisions.jsonl`, and `stats.json`. Milestone 2 adds the
-annotation and agreement workflow.
+annotation and agreement workflow. Milestone 3 adds the classifier and
+threshold analysis.
 
 ## License
 
