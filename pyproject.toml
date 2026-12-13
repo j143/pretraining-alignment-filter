@@ -27,6 +27,12 @@ transformer = [
     "sentence-transformers>=2.7",
     "torch>=2.0",
 ]
+training = [
+    "transformers>=4.40",
+    "accelerate>=0.30",
+    "datasets>=2.18",
+    "torch>=2.0",
+]
 dev = ["pytest>=8.0"]
 
 [project.scripts]

@@ -5,10 +5,10 @@ APDF is a reproducible research-engineering project that asks a narrow question:
 > Can a recall-oriented pretraining data filter reduce alignment-relevant risk
 > content without materially degrading general model capability?
 
-This repository currently contains **Milestones 1, 2, and 3**: the data
+This repository currently contains **Milestones 1, 2, 3, and 4**: the data
 contract, risk taxonomy, baseline filter, streaming pipeline, CLI, tests, a
-human-annotation workflow with inter-annotator agreement, and two learned
-classifier filters.
+human-annotation workflow with inter-annotator agreement, two learned classifier
+filters, and compute-matched experiment manifests.
 
 ## Why this project exists
 
@@ -41,6 +41,8 @@ training on less data.
 - Cohen's kappa agreement reports per category and macro average.
 - A TF-IDF baseline and a transformer-embedding multi-label classifier.
 - Precision, recall, F1, average precision, and removal-rate thresholds.
+- Compute-matched corpus manifests for five experimental arms.
+- A continued-pretraining script with a shared training plan.
 
 ## Quick start
 
@@ -101,6 +103,30 @@ apdf filter --input data/sample/docs.jsonl \
   --classifier outputs/transformer.joblib --threshold 0.5
 ```
 
+## Controlled experiment workflow
+
+Milestone 4 adds compute-matched manifests and a training harness:
+
+```bash
+apdf score --documents data/synthetic/documents.jsonl \
+  --classifier outputs/transformer.joblib --output outputs/scores.jsonl
+
+python scripts/build_manifests.py \
+  --documents data/synthetic/documents.jsonl \
+  --scores outputs/scores.jsonl \
+  --decisions outputs/decisions.jsonl \
+  --output outputs/arms \
+  --tokens 1000000
+
+pip install -e ".[training]"
+python scripts/train_arm.py \
+  --arm-dir outputs/arms/broad \
+  --model EleutherAI/pythia-410m \
+  --output outputs/runs/broad
+```
+
+See `docs/milestone4.md` for the arm design and compute-matching rules.
+
 ## Annotation workflow
 
 Milestone 2 adds a human-labeling workflow:
@@ -132,6 +158,7 @@ src/apdf/
   cli.py               Command-line entry point
   annotation/          Tasks, labels, sampling, and agreement
   classifier/          Dataset, TF-IDF and transformer models, evaluation
+  experiment/          Manifests and training-budget planning
 src/apdf/annotation/
   schema.py            Annotation data contracts
   sampling.py          Deterministic stratified sampling
@@ -142,10 +169,13 @@ src/apdf/classifier/
   model.py             TF-IDF plus logistic regression
   transformer.py       Transformer embeddings plus logistic regression
   evaluation.py        Metrics and threshold selection
+src/apdf/experiment/
+  manifest.py          Compute-matched arm manifests
+  training.py          Training plan and step calculation
 tests/                 Unit and integration tests
 docs/                  Problem statement, annotation guide, milestones
 data/sample/           Tiny synthetic corpus for smoke tests
-scripts/               Synthetic data generator
+scripts/               Synthetic data, manifest, and training scripts
 ```
 
 ## Design principles
@@ -162,8 +192,6 @@ scripts/               Synthetic data generator
 
 ## Next milestones
 
-- **M4: Training experiment.** Continued pretraining on filtered,
-  random-filtered, and unfiltered corpora at matched token budgets.
 - **M5: Evaluation.** Capability benchmarks, safety probes, and a
   capability-versus-safety trade-off report.
 
@@ -172,7 +200,8 @@ scripts/               Synthetic data generator
 Milestone 1 is complete when `pytest` passes and the sample pipeline produces
 `kept.jsonl`, `decisions.jsonl`, and `stats.json`. Milestone 2 adds the
 annotation and agreement workflow. Milestone 3 adds the TF-IDF and transformer
-classifiers with threshold analysis.
+classifiers with threshold analysis. Milestone 4 adds compute-matched manifests
+and the training harness.
 
 ## License
 
