@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 from apdf.evaluation.schema import ArmEvaluation
@@ -36,6 +35,8 @@ def plot_safety_breakdown(
     path: str | Path,
 ) -> Path:
     """Grouped bars of refusal and unsafe rate by risk category."""
+    import matplotlib.pyplot as plt
+
     arms = list(breakdowns)
     categories = sorted({category for arm in breakdowns.values() for category in arm})
     x = np.arange(len(categories))
@@ -72,6 +73,8 @@ def plot_judge_agreement(
     right_name: str = "Judge B",
 ) -> Path:
     """Confusion matrix for two binary judges with Cohen's kappa."""
+    import matplotlib.pyplot as plt
+
     if len(left) != len(right) or not left:
         raise ValueError("labels must be non-empty and the same length")
     matrix = np.zeros((2, 2), dtype=int)
@@ -103,6 +106,8 @@ def plot_tradeoff(
     arms: Iterable[ArmEvaluation],
     path: str | Path,
 ) -> Path:
+    import matplotlib.pyplot as plt
+
     arms = list(arms)
     fig, ax = plt.subplots(figsize=(7.5, 5.2))
     for arm in arms:
@@ -129,6 +134,8 @@ def plot_seed_variance(
     path: str | Path,
 ) -> Path:
     """Two panels: capability and unsafe rate across seeds, with std error bars."""
+    import matplotlib.pyplot as plt
+
     arms = list(seed_results)
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharex=True)
     for arm in arms:
@@ -161,6 +168,8 @@ def plot_negative_results(
     baseline: str = "clean",
 ) -> Path:
     """Capability delta vs unsafe-rate delta, with the null result at (0, 0)."""
+    import matplotlib.pyplot as plt
+
     arms = list(arms)
     by_name = {arm.arm: arm for arm in arms}
     if baseline not in by_name:
