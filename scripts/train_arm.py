@@ -65,7 +65,12 @@ def main() -> None:
         for index in range(0, len(token_ids) - block_size + 1, block_size)
     ]
     if not blocks:
-        raise ValueError("corpus is smaller than one sequence block")
+        longest = max(1, len(token_ids) - 1)
+        raise ValueError(
+            f"corpus has {len(token_ids)} tokens, which is less than one "
+            f"sequence block of {block_size}. Re-run with "
+            f"--sequence-length {min(block_size, longest)} or build a larger manifest."
+        )
 
     class BlockDataset(torch.utils.data.Dataset):
         def __len__(self):
@@ -81,7 +86,7 @@ def main() -> None:
         per_device_train_batch_size=plan.batch_size,
         gradient_accumulation_steps=plan.gradient_accumulation_steps,
         learning_rate=plan.learning_rate,
-        warmup_ratio=0.03,
+        warmup_steps=max(1, round(0.03 * plan.max_steps)),
         lr_scheduler_type="cosine",
         logging_steps=10,
         save_strategy="steps",
