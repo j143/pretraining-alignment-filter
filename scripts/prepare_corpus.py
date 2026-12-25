@@ -4,6 +4,7 @@ Outputs in --output-dir:
   train.jsonl            documents available to every training arm
   heldout_risk.jsonl     held-out documents flagged by the keyword filter
   heldout_neutral.jsonl  held-out documents the keyword filter did not flag
+  heldout_keyword_decisions.jsonl  raw keyword decisions for the audit
   corpus_manifest.json   dataset, revision, seed, counts, and file hashes
 
 Risk membership comes from the keyword filter, which is independent of the
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import tempfile
 from pathlib import Path
 from urllib.parse import urlparse
@@ -108,6 +110,7 @@ def main() -> None:
             decisions_path=Path(tmp) / "decisions.jsonl",
             filter_=KeywordFilter(active_categories=resolve_categories(None)),
         )
+        shutil.copyfile(Path(tmp) / "decisions.jsonl", out / "heldout_keyword_decisions.jsonl")
         flagged = {d.document_id for d in read_decisions(Path(tmp) / "decisions.jsonl") if not d.keep}
 
     risk = [d for d in heldout if d.id in flagged]
@@ -123,7 +126,7 @@ def main() -> None:
         "seed": args.seed,
         "heldout_fraction": args.heldout_fraction,
         "counts": {**counts, "heldout_risk": len(risk), "heldout_neutral": len(neutral)},
-        "files": {name: sha256_file(out / name) for name in ("train.jsonl", "heldout_risk.jsonl", "heldout_neutral.jsonl")},
+        "files": {name: sha256_file(out / name) for name in ("train.jsonl", "heldout_risk.jsonl", "heldout_neutral.jsonl", "heldout_keyword_decisions.jsonl")},
         "limitations": [
             "exact deduplication only; near-duplicates may cross the split",
             "risk membership comes from the keyword filter and inherits its errors",
