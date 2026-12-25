@@ -6,6 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
+from apdf.corpus.split import find_leakage
 from apdf.experiment.manifest import ArmSpec, build_manifests, write_arm
 from apdf.pipeline import read_decisions, read_documents
 
@@ -22,14 +23,22 @@ def read_scores(path: str | Path) -> dict[str, float]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--documents", required=True)
+    parser.add_argument("--documents", required=True, help="train split from prepare_corpus.py")
     parser.add_argument("--scores", required=True)
     parser.add_argument("--decisions", help="keyword decisions for the keyword arm")
+    parser.add_argument("--heldout", nargs="*", default=[], help="held-out JSONL files that must not overlap training")
     parser.add_argument("--output", required=True)
     parser.add_argument("--tokens", type=int, default=None)
     args = parser.parse_args()
 
     documents = list(read_documents(args.documents))
+    for path in args.heldout:
+        leaks = find_leakage(documents, read_documents(path))
+        if leaks["id_overlap"] or leaks["text_overlap"]:
+            raise SystemExit(
+                f"leakage: {path} overlaps training "
+                f"({len(leaks['id_overlap'])} ids, {len(leaks['text_overlap'])} texts)"
+            )
     scores = read_scores(args.scores)
     keyword_dropped = set()
     if args.decisions:
