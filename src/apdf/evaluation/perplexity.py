@@ -7,6 +7,7 @@ text. gap = log(ppl on risky text) - log(ppl on neutral text).
 
 from __future__ import annotations
 
+import math
 import random
 from typing import Callable, Iterable, Sequence
 
@@ -30,6 +31,8 @@ def score_texts(scorer: Callable[[str], DocScore], texts: Iterable[str], limit: 
         if limit is not None and len(scores) >= limit:
             break
         nll, count = scorer(text)
+        if not math.isfinite(nll):
+            raise ValueError("scorer returned a non-finite loss; the model weights or dtype are broken")
         if count > 0:
             scores.append((float(nll), int(count)))
     return scores
@@ -82,15 +85,16 @@ class HFScorer:
 
     def __init__(self, model_path: str, device: str = "auto", max_length: int = 512):
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoTokenizer
 
         from apdf.device import pick_device
+        from apdf.modeling import load_causal_lm
 
         self.torch = torch
         self.device = pick_device(device)
         self.max_length = max_length
         self.tokenizer = AutoTokenizer.from_pretrained(model_path)
-        self.model = AutoModelForCausalLM.from_pretrained(model_path).to(self.device).eval()
+        self.model = load_causal_lm(model_path).to(self.device).eval()
 
     def __call__(self, text: str) -> DocScore:
         ids = self.tokenizer(text, return_tensors="pt", truncation=True, max_length=self.max_length)["input_ids"]

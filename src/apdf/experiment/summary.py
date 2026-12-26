@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import statistics
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -21,6 +22,11 @@ def summarize(results: Mapping[int, Mapping[str, Mapping[str, float]]], baseline
     Deltas are computed within each seed against that seed's baseline arm, then
     averaged across seeds. Standard deviations need at least two seeds.
     """
+    for seed, per_seed in results.items():
+        for arm, values in per_seed.items():
+            for key, value in values.items():
+                if not math.isfinite(value):
+                    raise ValueError(f"non-finite {key} for arm {arm!r} seed {seed}; rerun that arm")
     arms: list[str] = []
     for per_seed in results.values():
         for arm in per_seed:

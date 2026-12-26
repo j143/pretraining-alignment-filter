@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,14 @@ def write_jsonl(path: Path, documents) -> None:
     with path.open("w", encoding="utf-8") as handle:
         for document in documents:
             handle.write(json.dumps(document.to_dict(), sort_keys=True) + "\n")
+
+
+def result_is_finite(path: Path) -> bool:
+    try:
+        data = json.loads(path.read_text())
+        return all(math.isfinite(float(data[key])) for key in ("risk_log_ppl", "neutral_log_ppl"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 def load_base(path: Path, words_needed: int):
@@ -172,6 +181,10 @@ def main() -> None:
         for manifest in manifests:
             run_dir = out / "runs" / f"seed{seed}" / manifest.name
             result = out / "results" / f"seed{seed}" / f"{manifest.name}.json"
+            if result.exists() and not result_is_finite(result):
+                print(f"discarding non-finite result for {manifest.name} seed {seed}; retraining")
+                result.unlink()
+                shutil.rmtree(run_dir, ignore_errors=True)
             if not result.exists():
                 if not (run_dir / "throughput.json").exists():
                     cmd = [sys.executable, args.train_script, "--arm-dir", str(arms_dir / manifest.name), "--output", str(run_dir),
@@ -189,6 +202,9 @@ def main() -> None:
                        "--risk-docs", str(corpus_dir / "heldout_risk.jsonl"), "--neutral-docs", str(corpus_dir / "heldout_neutral.jsonl"),
                        "--output", str(result), "--device", args.device]
                 subprocess.run(cmd, check=True)
+                if not result_is_finite(result):
+                    result.unlink(missing_ok=True)
+                    raise SystemExit(f"non-finite perplexity for {manifest.name} seed {seed}; training or evaluation is unstable")
             if args.delete_models and result.exists():
                 shutil.rmtree(run_dir, ignore_errors=True)
 
